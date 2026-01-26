@@ -1,4 +1,4 @@
-import { NestFactory, Reflector } from '@nestjs/core'; // <--- Importar Reflector
+import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
@@ -12,8 +12,7 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.enableCors();
 
-  // --- CAMBIO AQUÍ ---
-  // Pasamos 'new Reflector()' al constructor del interceptor
+
   app.useGlobalInterceptors(new TransformInterceptor(new Reflector()));
 
   const config = new DocumentBuilder()
@@ -25,7 +24,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
 
-  await app.listen(3001);
-  console.log('Swagger disponible en: http://localhost:3001/docs');
+  const port = process.env.PORT || 3001;
+  await app.listen(port);
+  console.log(`Swagger disponible en: http://localhost:${port}/docs`);
 }
 bootstrap();

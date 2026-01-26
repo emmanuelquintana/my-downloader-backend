@@ -23,7 +23,7 @@ export class MergerController {
                 cb(new BadRequestException(`Unsupported file type: ${file.mimetype}. Only audio and video files are allowed.`), false);
             }
         }
-    })) // Max 10 files, filter audio/video only
+    }))
     @ApiConsumes('multipart/form-data')
     @ApiBody({
         schema: {
@@ -50,22 +50,18 @@ export class MergerController {
             throw new BadRequestException('At least 2 files are required for merging');
         }
 
-        // Always mp3 as requested
         const targetFormat = 'mp3';
 
         try {
-            // Note: service now ignores 'format' arg or assumes mp3 internal logic
             const outputPath = await this.mergerService.mergeFiles(files, targetFormat, traceId);
 
             res.setHeader('Content-Type', 'audio/mpeg');
             res.setHeader('Content-Disposition', `attachment; filename="merged_${Date.now()}.${targetFormat}"`);
 
-            // Stream file to response
             const stream = fs.createReadStream(outputPath);
             stream.pipe(res);
 
             stream.on('end', async () => {
-                // Cleanup after sending
                 await this.mergerService.cleanup(outputPath);
             });
 
@@ -75,7 +71,6 @@ export class MergerController {
             });
 
         } catch (error) {
-            // Error handling is mostly done in service, but if it bubbles up
             console.error(`[TraceID: ${traceId}] Controller Merge Error:`, error);
             if (!res.headersSent) {
                 res.status(500).send('Error merging files');

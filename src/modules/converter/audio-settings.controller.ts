@@ -134,7 +134,7 @@ export class AudioSettingsController {
             throw new BadRequestException('Files are required');
         }
 
-        // Convert array of configs to Record<string, Config>
+
         const settings: Record<string, { bitrate?: string; sampleRate?: number }> = {};
 
         if (body.configurations && Array.isArray(body.configurations)) {

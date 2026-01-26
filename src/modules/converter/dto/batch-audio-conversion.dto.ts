@@ -43,7 +43,7 @@ export class BatchAudioConversionDto {
             try {
                 return JSON.parse(value);
             } catch (e) {
-                // Try to handle "obj,obj" format (missing brackets) which is common in manual curl construction
+
                 try {
                     return JSON.parse(`[${value}]`);
                 } catch (e2) {

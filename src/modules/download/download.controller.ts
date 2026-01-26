@@ -1,4 +1,3 @@
-
 import { Controller, Get, Query, HttpCode, HttpStatus, Res, BadRequestException, Headers, Post, Body } from '@nestjs/common';
 import * as express from 'express';
 import { ApiTags, ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiInternalServerErrorResponse, ApiResponse, ApiBody } from '@nestjs/swagger';
@@ -37,7 +36,7 @@ export class DownloadController {
 
     @Post('stream')
     @HttpCode(HttpStatus.OK)
-    @IgnoreTransform() // Evita JSON Wrapper
+    @IgnoreTransform()
     @ApiOperation({
         summary: 'Descargar stream de video/audio',
         description: 'Descarga el video (mp4) o audio (mp3) según configuración.'
@@ -59,12 +58,10 @@ export class DownloadController {
         if (!url) throw new BadRequestException('URL requerida');
 
         try {
-            // 1. Obtenemos info rápida para sacar el título real
             const info = await this.downloadService.getVideoInfo(url, traceId);
             const safeTitle = info.title.replace(/[^a-zA-Z0-9 \-_]/g, "").trim().substring(0, 50) || 'download';
 
             if (type === 'audio') {
-                // --- AUDIO FLOW ---
                 const filename = `${safeTitle}.mp3`;
                 res.setHeader('Content-Disposition', `attachment; filename = "${filename}"`);
                 res.setHeader('Content-Type', 'audio/mpeg');
@@ -73,7 +70,6 @@ export class DownloadController {
                 audioStream.pipe(res);
 
                 audioStream.on('close', () => {
-                    // Temp file cleanup is handled in service stream close
                 });
 
                 audioStream.on('error', (err) => {
@@ -83,12 +79,10 @@ export class DownloadController {
                 });
 
             } else {
-                // --- VIDEO FLOW ---
                 const filename = `${safeTitle}.mp4`;
                 res.setHeader('Content-Disposition', `attachment; filename = "${filename}"`);
                 res.setHeader('Content-Type', 'video/mp4');
 
-                // Pass quality to service
                 const videoStream = await this.downloadService.getVideoStream(url, traceId, quality);
                 videoStream.pipe(res);
 
@@ -134,7 +128,6 @@ export class DownloadController {
         if (!url) throw new BadRequestException('URL requerida');
 
         try {
-            // 1. Obtenemos info para el título
             const info = await this.downloadService.getVideoInfo(url, traceId);
             const safeTitle = info.title.replace(/[^a-zA-Z0-9 \-_]/g, "").trim().substring(0, 50);
             const filename = `${safeTitle}.mp3`;

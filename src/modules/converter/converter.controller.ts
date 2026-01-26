@@ -1,5 +1,5 @@
 import { Controller, Post, UseInterceptors, UploadedFile, Res, BadRequestException, Headers, HttpCode, HttpStatus, UploadedFiles } from '@nestjs/common';
-import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express'; // FilesInterceptor for batch
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiConsumes, ApiBody, ApiOkResponse } from '@nestjs/swagger';
 import { ConverterService } from './converter.service';
 import { IgnoreTransform } from '../../common/decorators/ignore-transform.decorator';
@@ -81,7 +81,7 @@ export class ConverterController {
     @Post('batch')
     @HttpCode(HttpStatus.OK)
     @IgnoreTransform()
-    @UseInterceptors(FilesInterceptor('files', 10)) // Max 10 files
+    @UseInterceptors(FilesInterceptor('files', 10))
     @ApiOperation({
         summary: 'Batch convert videos to MP3',
         description: 'Upload multiple video files and receive a ZIP containing converted MP3s.'

@@ -4,7 +4,6 @@ import ffmpeg from 'fluent-ffmpeg';
 import ffmpegPath from 'ffmpeg-static';
 import * as archiver from 'archiver';
 
-// Configuramos ffmpeg con el binario estático
 if (ffmpegPath) {
     ffmpeg.setFfmpegPath(ffmpegPath);
 }
@@ -15,15 +14,12 @@ export class ConverterService {
 
     convertBufferToMp3(buffer: Buffer, traceId?: string, options?: { bitrate?: string; sampleRate?: number }): Promise<Readable> {
         return new Promise((resolve, reject) => {
-            // 1. Crear stream desde el buffer
             const stream = new Readable();
             stream.push(buffer);
             stream.push(null);
 
-            // 2. Crear stream de salida (PassThrough)
             const outputStream = new PassThrough();
 
-            // 3. Iniciar conversión
             let command = ffmpeg(stream)
                 .toFormat('mp3');
 
@@ -42,14 +38,12 @@ export class ConverterService {
                 })
                 .on('start', (commandLine) => {
                     this.logger.log(`[TraceID: ${traceId || 'N/A'}] Spawned Ffmpeg with command: ${commandLine}`);
-                    // Resolvemos con el stream de salida apenas inicia para pipear
                     resolve(outputStream);
                 })
-                .pipe(outputStream, { end: true }); // Pipea fluent-ffmpeg -> outputStream
+                .pipe(outputStream, { end: true });
         });
     }
 
-    // --- BATCH CONVERSION (ZIP) ---
     async convertBatch(files: Express.Multer.File[], traceId?: string, settings?: Record<string, { bitrate?: string; sampleRate?: number }>): Promise<any> {
         this.logger.log(`[TraceID: ${traceId || 'N/A'}] Starting batch conversion for ${files.length} files`);
 
@@ -61,7 +55,6 @@ export class ConverterService {
             const file = files[i];
             const originalName = file.originalname.replace(/\.[^/.]+$/, "");
 
-            // Look up settings for this specific file, or default/undefined
             const fileSettings = settings ? settings[file.originalname] : undefined;
 
             if (settings && !fileSettings) {
@@ -75,14 +68,8 @@ export class ConverterService {
             try {
                 this.logger.log(`[TraceID: ${traceId || 'N/A'}] Converting file ${i + 1}/${files.length}: ${file.originalname}`);
 
-                // We reuse the single file conversion logic
-                // But we need to handle the stream carefully.
-                // fluent-ffmpeg outputs to a PassThrough stream.
-                // We can append this stream to the archive.
-
                 const audioStream = await this.convertBufferToMp3(file.buffer, traceId, fileSettings);
 
-                // Note: archiver expects streams or buffers.
                 archive.append(audioStream, { name: filename });
 
             } catch (error) {
@@ -95,4 +82,3 @@ export class ConverterService {
         return archive;
     }
 }
-

@@ -3,7 +3,7 @@ import { spawn } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as archiver from 'archiver';
-import { PassThrough } from 'stream'; // Import PassThrough for the zip stream
+import { PassThrough } from 'stream';
 
 import youtubedl from 'youtube-dl-exec';
 import ffmpegPath from 'ffmpeg-static';
@@ -20,7 +20,6 @@ export class DownloadService {
         this.logger.log(`[TraceID: ${traceId || 'N/A'}] Procesando URL: ${url}`);
 
         try {
-            // Ejecutamos el comando para obtener JSON sin descargar
             const output = await youtubedl(url, {
                 dumpSingleJson: true,
                 noWarnings: true,
@@ -33,7 +32,6 @@ export class DownloadService {
                 throw new InternalServerErrorException('Invalid output format from youtube-dl');
             }
 
-            // Mapeamos y filtramos la respuesta
             return {
                 id: output.id,
                 title: output.title,
@@ -87,7 +85,6 @@ export class DownloadService {
         return date.toISOString().substr(14, 5);
     }
 
-    // --- MÉTODO ACTUALIZADO PARA STREAMING (TEMP FILE) ---
     async getVideoStream(url: string, traceId?: string, quality?: string): Promise<any> {
         if (!url) throw new BadRequestException('URL requerida');
 
@@ -99,16 +96,13 @@ export class DownloadService {
             throw new InternalServerErrorException('ffmpeg binary not found');
         }
 
-        // Generate temp file path
         const tempId = Math.random().toString(36).substring(7);
         const tempFilePath = path.join(process.cwd(), 'temp', `${tempId}.mp4`);
 
-        // Ensure temp dir exists
         const tempDir = path.dirname(tempFilePath);
         if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
 
-        // Determine format based on quality
-        let formatSelector = 'best[ext=mp4][protocol!*=m3u8]'; // Default
+        let formatSelector = 'best[ext=mp4][protocol!*=m3u8]';
 
         if (quality) {
             switch (quality) {
@@ -136,7 +130,7 @@ export class DownloadService {
         const args = [
             url,
             '-f', formatSelector,
-            '-o', tempFilePath, // Output to file
+            '-o', tempFilePath,
             '--ffmpeg-location', ffmpegPath,
             '--no-check-certificates',
             '--no-cache-dir',
@@ -151,8 +145,6 @@ export class DownloadService {
             const command = spawn(ytDlpPath, args);
 
             command.stderr.on('data', (data) => {
-                // Optional: log progress if needed, but reduce noise
-                // this.logger.debug(`[TraceID: ${traceId}] ${data.toString()}`);
             });
 
             command.on('close', (code) => {
@@ -160,7 +152,6 @@ export class DownloadService {
                     this.logger.log(`[TraceID: ${traceId || 'N/A'}] Download complete. Streaming file.`);
                     const fileStream = fs.createReadStream(tempFilePath);
 
-                    // Cleanup on stream end/error
                     fileStream.on('close', () => {
                         this.logger.log(`[TraceID: ${traceId}] Deleting temp file: ${tempFilePath}`);
                         fs.unlink(tempFilePath, (err) => {
@@ -182,7 +173,6 @@ export class DownloadService {
         });
     }
 
-    // --- NUEVO MÉTODO PARA AUDIO (Temp File) ---
     async getAudioStream(url: string, traceId?: string): Promise<any> {
         if (!url) throw new BadRequestException('URL requerida');
 
@@ -220,7 +210,6 @@ export class DownloadService {
             const command = spawn(ytDlpPath, args);
 
             command.stderr.on('data', (data) => {
-                // this.logger.debug(`[TraceID: ${traceId}] Audio Stderr: ${data.toString()}`);
             });
 
             command.on('close', (code) => {
@@ -244,22 +233,18 @@ export class DownloadService {
         });
     }
 
-    // --- BATCH DOWNLOAD (ZIP) ---
-    // --- BATCH DOWNLOAD (ZIP) ---
     async downloadBatch(items: { url: string, type?: 'video' | 'audio', quality?: string }[], traceId?: string): Promise<any> {
         this.logger.log(`[TraceID: ${traceId || 'N/A'}] Starting batch download for ${items.length} items`);
 
         const archive = archiver.create('zip', {
-            zlib: { level: 9 } // Compression level
+            zlib: { level: 9 }
         });
 
-        // Loop through items
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
             const { url, type = 'video', quality } = item;
 
             try {
-                // 1. Get metadata to have a nice filename
                 const info = await this.getVideoInfo(url, traceId);
                 const safeTitle = info.title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
 
@@ -276,7 +261,6 @@ export class DownloadService {
                     mediaStream = await this.getVideoStream(url, traceId, quality);
                 }
 
-                // 3. Append to archive
                 archive.append(mediaStream, { name: filename });
 
             } catch (error) {
@@ -289,4 +273,3 @@ export class DownloadService {
         return archive;
     }
 }
-
